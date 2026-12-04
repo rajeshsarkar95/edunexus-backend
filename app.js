@@ -12,6 +12,7 @@ const connectDB = require('./config/db');
 
 const errorHandler = require('./middleware/errorHandler');
 const { notFound } = require('./middleware/notFound');
+const tenantUploadGuard = require('./middleware/tenantUploadGuard');
 const authRoutes = require('./routes/authRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const teacherRoutes = require('./routes/teacherRoutes');
@@ -81,8 +82,8 @@ app.use(
 // Body parsers
 app.use(express.json({limit:'10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-// Static uploads
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Legacy upload URLs are public and cannot provide tenant isolation.
+app.use('/uploads', tenantUploadGuard, express.static(path.join(__dirname, 'uploads')));
 
 // Health check
 app.get('/api/health', (req, res) => {

@@ -3,6 +3,10 @@ const path = require('path');
 const dotenv = require('dotenv');
 
 const localMode = process.argv.includes('--local');
+const remoteMode = process.argv.includes('--remote');
+if (localMode === remoteMode) {
+  throw new Error('Choose exactly one bootstrap target: --local or --remote.');
+}
 const envPath = localMode
   ? path.resolve(__dirname, '..', '.env.local')
   : process.env.EDUMANAGE_ENV_FILE || '.env';
@@ -14,6 +18,9 @@ async function main() {
   }
   const env = dotenv.config({ path: envPath, override: localMode });
   if (env.error) throw new Error(`Could not load the requested environment file: ${envPath}`);
+  if (remoteMode && process.env.BOOTSTRAP_REMOTE_CONFIRMED !== 'true') {
+    throw new Error('Set BOOTSTRAP_REMOTE_CONFIRMED=true only after verifying the remote database target.');
+  }
 
   mongoose = require('mongoose');
   const User = require('../models/User');

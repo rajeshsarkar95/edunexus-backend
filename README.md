@@ -143,6 +143,27 @@ Server runs at: **http://localhost:5000**
 
 ---
 
+## 🏫 Multi-School Local Testing
+
+Use a dedicated non-production Atlas database. Do not point local tests at the production database.
+
+1. Copy `.env.local.example` to `.env.local` and set `MONGO_URI` to the staging database, plus a unique `JWT_SECRET` and Super Admin credentials. `.env.local` is ignored by Git.
+2. Start the backend with `npm run dev:local`. Set `PORT` in `.env.local` if port 5000 is already in use.
+3. If the target database does not already have a Super Admin, provision one with `npm run bootstrap:local`.
+4. Run the isolated tests with `npm test`.
+
+The migration script requires an explicit target. `npm run migration:dry-run:local` reads `.env.local` and does not change records. Set `MIGRATION_ADMIN_EMAIL` to an existing school administrator in that database if it differs from the legacy default. Apply only to a verified test database after backing it up:
+
+```powershell
+$env:MIGRATION_BACKUP_CONFIRMED = 'true'
+node scripts/migrateToMultiSchool.js --local --apply
+Remove-Item Env:\MIGRATION_BACKUP_CONFIRMED
+```
+
+Tenant enforcement remains disabled until backfill and isolation verification are complete. When enabled, legacy public `/uploads` URLs are blocked to prevent cross-school file access; use of those files will remain unavailable until authenticated, school-scoped file delivery is implemented.
+
+---
+
 ## 📡 API Endpoints
 
 ### Authentication

@@ -6,6 +6,7 @@ const SchoolSettings = require('../models/SchoolSettings');
 const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
 const Class = require('../models/Class');
+const Subject = require('../models/Subject');
 const Attendance = require('../models/Attendance');
 const Exam = require('../models/Exam');
 const Result = require('../models/Result');
@@ -29,7 +30,7 @@ const FinanceTransaction = require('../models/FinanceTransaction');
 const { uploadBuffer } = require('../utils/cloudinary');
 
 const SCHOOL_MODELS = [
-  Student, Teacher, Class, Attendance, Exam, Result, Fee, Admission, Notice,
+  Student, Teacher, Class, Subject, Attendance, Exam, Result, Fee, Admission, Notice,
   Timetable, Book, Transport, Staff, Department, EmployeeRecord, SmsLog,
   StudentRecord, Report, ReportActivity, ReportView, FeeCategory, FeeStructure,
   FinanceTransaction,
@@ -269,11 +270,9 @@ exports.deleteSchool = async (req, res) => {
       message: `This school has ${linkedRecords} associated records and cannot be deleted. Suspend it instead to preserve its data.`,
     });
   }
-  const adminId = school.adminId;
   school.deletedAt = new Date();
   school.status = 'inactive';
   await school.save();
-  if (adminId) await User.deleteOne({ _id: adminId, schoolId: school._id });
   await audit(req, 'school.deleted', school);
   res.json({ success: true, message: 'Empty school was safely archived.' });
 };

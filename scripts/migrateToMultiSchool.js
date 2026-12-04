@@ -1,5 +1,23 @@
-require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+const dotenv = require('dotenv');
+const localMode = process.argv.includes('--local');
+const remoteMode = process.argv.includes('--remote');
+if (localMode === remoteMode) {
+  throw new Error('Choose exactly one migration target: --local or --remote.');
+}
+const envPath = localMode
+  ? path.resolve(__dirname, '..', '.env.local')
+  : process.env.EDUMANAGE_ENV_FILE || '.env';
+
+if (localMode && !fs.existsSync(envPath)) {
+  throw new Error('Create backend .env.local before running a local migration.');
+}
+const envConfig = dotenv.config({ path: envPath, override: localMode });
+if (envConfig.error) throw new Error(`Could not load the requested environment file: ${envPath}`);
+
 const mongoose = require('mongoose');
+mongoose.set('autoIndex', false);
 const { runWithTenantContext } = require('../utils/tenantContext');
 const School = require('../models/School');
 const SchoolSettings = require('../models/SchoolSettings');
@@ -66,6 +84,8 @@ const LEGACY_UNIQUE_INDEXES = {
   FeeCategory: ['key_1'],
 };
 
+const INDEX_MODELS = [School, ...SCHOOL_MODELS];
+
 const initialSchool = {
   schoolId: (process.env.MIGRATION_SCHOOL_ID || 'SCHOOL_001').trim().toUpperCase(),
   name: (process.env.MIGRATION_SCHOOL_NAME || 'AR Public school').trim(),
@@ -77,10 +97,18 @@ const initialSchool = {
 };
 const adminEmail = (process.env.MIGRATION_ADMIN_EMAIL || 'arpublicschool1088@gmail.com').trim().toLowerCase();
 const apply = process.argv.includes('--apply');
+const confirmRemoteWrite = process.argv.includes('--confirm-remote-write');
 const verifyOnly = process.argv.includes('--verify');
 
+function missingSchoolFilter(Model) {
+  const missing = { $or: [{ schoolId: { $exists: false } }, { schoolId: null }] };
+  return Model === User
+    ? { $and: [{ role: { $ne: 'super_admin' } }, missing] }
+    : missing;
+}
+
 async function missingCount(Model) {
-  return Model.countDocuments({ $or: [{ schoolId: { $exists: false } }, { schoolId: null }] });
+  return Model.countDocuments(missingSchoolFilter(Model));
 }
 
 async function verify(school) {
@@ -91,9 +119,21 @@ async function verify(school) {
   }
   const admin = await User.findOne({ email: adminEmail, role: 'admin', schoolId: school._id }).select('_id email role');
   if (!admin) missing.push({ model: 'User', missingSchoolAdministrator: adminEmail });
+  const assignedSuperAdmins = await User.countDocuments({
+    role: 'super_admin',
+    schoolId: { $exists: true, $ne: null },
+  });
+  if (assignedSuperAdmins) missing.push({ model: 'User', schoolAdministratorsWithSchoolId: assignedSuperAdmins });
   const settings = await SchoolSettings.findOne({ schoolId: school._id }).select('_id');
   if (!settings) missing.push({ model: 'SchoolSettings', missingInitialSettings: true });
   return missing;
+}
+
+async function ensureTenantIndexes() {
+  for (const Model of INDEX_MODELS) {
+    await Model.createIndexes();
+    console.log(`Verified indexes for ${Model.modelName}`);
+  }
 }
 
 async function dropLegacyUniqueIndexes() {
@@ -112,6 +152,9 @@ async function dropLegacyUniqueIndexes() {
 
 async function main() {
   if (!process.env.MONGO_URI) throw new Error('MONGO_URI is required.');
+  if (apply && !localMode && !confirmRemoteWrite) {
+    throw new Error('Remote writes require --confirm-remote-write in addition to the backup confirmation.');
+  }
   if (apply && process.env.MIGRATION_BACKUP_CONFIRMED !== 'true') {
     throw new Error('Set MIGRATION_BACKUP_CONFIRMED=true only after verifying a current Atlas backup.');
   }
@@ -159,8 +202,9 @@ async function main() {
     }
 
     for (const Model of SCHOOL_MODELS) {
+      const filter = missingSchoolFilter(Model);
       const result = await Model.updateMany(
-        { $or: [{ schoolId: { $exists: false } }, { schoolId: null }] },
+        filter,
         { $set: { schoolId: school._id } },
       );
       if (result.modifiedCount) console.log(`${Model.modelName}: assigned ${result.modifiedCount} records`);
@@ -211,6 +255,7 @@ async function main() {
       process.exitCode = 2;
       return;
     }
+    await ensureTenantIndexes();
     await dropLegacyUniqueIndexes();
     console.log(JSON.stringify({
       migration: 'applied',

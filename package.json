@@ -7,7 +7,9 @@
     "start": "node app.js",
     "dev": "nodemon app.js",
     "dev:local": "nodemon scripts/startLocal.js",
-    "bootstrap:local": "node scripts/bootstrapSuperAdmin.js --local"
+    "bootstrap:local": "node scripts/bootstrapSuperAdmin.js --local",
+    "migration:dry-run:local": "node scripts/migrateToMultiSchool.js --local",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
