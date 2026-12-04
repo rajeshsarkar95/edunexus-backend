@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const smsLogSchema = new mongoose.Schema({
   // Recipient
@@ -33,7 +34,8 @@ const smsLogSchema = new mongoose.Schema({
   sentBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
-smsLogSchema.index({ status: 1, createdAt: -1 });
-smsLogSchema.index({ student: 1, smsType: 1 });
+smsLogSchema.index({ schoolId: 1, status: 1, createdAt: -1 });
+smsLogSchema.index({ schoolId: 1, student: 1, smsType: 1 });
+smsLogSchema.plugin(tenantPlugin);
 
-module.exports = mongoose.model('SmsLog', smsLogSchema);
+module.exports = mongoose.models.SmsLog || mongoose.model('SmsLog', smsLogSchema);

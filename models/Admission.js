@@ -1,16 +1,20 @@
 const mongoose = require("mongoose");
+const tenantPlugin = require('./tenantPlugin');
+const { getTenantContext } = require('../utils/tenantContext');
 const { STATUSES, ACADEMIC_SESSIONS, GENDERS, ADMISSION_TYPES, QUALIFICATIONS, GRADE_TYPES, DEPARTMENTS } = require("../utils/admissionConstants");
 
 const counterSchema = new mongoose.Schema({ _id: String, seq: { type: Number, default: 0 } });
+counterSchema.plugin(tenantPlugin);
 const AdmissionCounter = mongoose.models.AdmissionCounter || mongoose.model("AdmissionCounter", counterSchema);
 
 const ID_BASE = 1000; 
 
 async function nextApplicationId() {
   const year = new Date().getFullYear();
+  const schoolId = getTenantContext()?.schoolId || 'legacy';
   for (let attempt = 0; ; attempt++) {
     try {
-      const c = await AdmissionCounter.findOneAndUpdate({ _id: `admission-${year}` }, { $inc: { seq: 1 } }, { returnDocument: "after", upsert: true });
+      const c = await AdmissionCounter.findOneAndUpdate({ _id: `admission-${schoolId}-${year}` }, { $inc: { seq: 1 } }, { returnDocument: "after", upsert: true });
       return `APP-${year}-${String(ID_BASE + c.seq).padStart(4, "0")}`;
     } catch (e) {
       if (e.code === 11000 && attempt < 5) continue;
@@ -43,7 +47,7 @@ const timelineSchema = new mongoose.Schema(
 
 const admissionSchema = new mongoose.Schema(
   {
-    applicationId: { type: String, unique: true, index: true },
+    applicationId: { type: String, index: true },
     status: { type: String, enum: STATUSES, default: "pending", index: true },
     remarks: String,
     decidedAt: Date,
@@ -89,7 +93,9 @@ const admissionSchema = new mongoose.Schema(
   { timestamps: { createdAt: "applicationDate", updatedAt: "updatedAt" } },
 );
 
-admissionSchema.index({ applicationDate: -1 });
+admissionSchema.index({ schoolId: 1, applicationId: 1 }, { unique: true });
+admissionSchema.index({ schoolId: 1, applicationDate: -1 });
+admissionSchema.plugin(tenantPlugin);
 
 admissionSchema.pre("validate", function () {
   if (this.fullName) this.nameKey = this.fullName.toLowerCase();

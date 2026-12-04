@@ -1,6 +1,6 @@
 
 require('express-async-errors');
-require('dotenv').config();
+require('dotenv').config({ path: process.env.EDUMANAGE_ENV_FILE || '.env' });
 
 const express = require('express');
 const cors = require('cors');
@@ -35,6 +35,8 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const admissionRoutes = require('./routes/admissionRoutes');
 const admissionErrorHandler = require('./middleware/admissionErrorHandler');
 const reportHubRoutes = require('./routes/reportHubRoutes');
+const superAdminRoutes = require('./routes/superAdminRoutes');
+const schoolRoutes = require('./routes/schoolRoutes');
 
 const app = express();
 
@@ -96,6 +98,8 @@ app.get('/api/health', (req, res) => {
 const API = '/api/v1';
 
 app.use(`${API}/auth`, authRoutes);
+app.use(`${API}/super-admin`, superAdminRoutes);
+app.use(`${API}/school`, schoolRoutes);
 app.use(`${API}/dashboard`, dashboardRoutes);
 app.use(`${API}/students`, studentRoutes);
 app.use(`${API}/teachers`, teacherRoutes);

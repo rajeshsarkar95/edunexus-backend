@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const noticeSchema = new mongoose.Schema({
   title:   { type: String, required: true, trim: true },
@@ -29,6 +30,7 @@ const noticeSchema = new mongoose.Schema({
   expiresAt:   { type: Date },
 }, { timestamps: true });
 
-noticeSchema.index({ isPublished: 1, publishedAt: -1 });
+noticeSchema.index({ schoolId: 1, isPublished: 1, publishedAt: -1 });
+noticeSchema.plugin(tenantPlugin);
 
-module.exports = mongoose.model('Notice', noticeSchema);
+module.exports = mongoose.models.Notice || mongoose.model('Notice', noticeSchema);

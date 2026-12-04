@@ -1,9 +1,9 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const studentSchema = new mongoose.Schema({
   studentNumber: {
     type: String,
-    unique: true,
     sparse: true,
     trim: true,
     uppercase: true,
@@ -11,13 +11,11 @@ const studentSchema = new mongoose.Schema({
   rollNumber: {
     type: String,
     required: [true, 'Roll number is required'],
-    unique: true,
     trim: true,
     uppercase: true,
   },
   admissionNumber: {
     type: String,
-    unique: true,
     sparse: true,
     trim: true,
     uppercase: true,
@@ -143,12 +141,15 @@ const studentSchema = new mongoose.Schema({
   },
 
 },{timestamps: true });
-studentSchema.index({ class: 1, rollNumber: 1 });
-studentSchema.index({ name: 'text', rollNumber: 'text', studentNumber: 'text', admissionNumber: 'text' });
-studentSchema.index({ 'guardian.phone': 1 });
-studentSchema.index({ status: 1 });
-studentSchema.index({ feeStatus: 1 });
-studentSchema.index({ session: 1 });
+studentSchema.index({ schoolId: 1, studentNumber: 1 }, { unique: true, partialFilterExpression: { studentNumber: { $exists: true } } });
+studentSchema.index({ schoolId: 1, rollNumber: 1 }, { unique: true });
+studentSchema.index({ schoolId: 1, admissionNumber: 1 }, { unique: true, partialFilterExpression: { admissionNumber: { $exists: true } } });
+studentSchema.index({ schoolId: 1, class: 1, rollNumber: 1 });
+studentSchema.index({ schoolId: 1, name: 'text', rollNumber: 'text', studentNumber: 'text', admissionNumber: 'text' });
+studentSchema.index({ schoolId: 1, 'guardian.phone': 1 });
+studentSchema.index({ schoolId: 1, status: 1 });
+studentSchema.index({ schoolId: 1, feeStatus: 1 });
+studentSchema.index({ schoolId: 1, session: 1 });
 
 studentSchema.virtual('age').get(function () {
   if (!this.dateOfBirth) return null;
@@ -174,8 +175,8 @@ studentSchema.virtual('fullAddress').get(function () {
 studentSchema.pre('save', async function (next) {
   if (!this.isNew || this.studentNumber) return next();
   try {
-    const count = await mongoose.model('Student').countDocuments();
     const year = new Date().getFullYear();
+    const count = await mongoose.model('Student').countDocuments();
     this.studentNumber = `STN-${year}-${String(count + 1).padStart(5, '0')}`;
     next();
   } catch (err) {
@@ -187,6 +188,7 @@ studentSchema.pre(/^find/, function (next) {
   this.where({ isDeleted: { $ne: true } });
   next();
 });
+studentSchema.plugin(tenantPlugin);
 
 studentSchema.set('toJSON', { virtuals: true });
 studentSchema.set('toObject', { virtuals: true });

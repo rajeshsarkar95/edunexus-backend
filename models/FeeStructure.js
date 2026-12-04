@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const feeStructureSchema = new mongoose.Schema({
   class: { type: mongoose.Schema.Types.ObjectId, ref: 'Class', required: true },
@@ -10,6 +11,7 @@ const feeStructureSchema = new mongoose.Schema({
   description: { type: String, trim: true, maxlength: 300, default: '' },
 }, { timestamps: true });
 
-feeStructureSchema.index({ class: 1, session: 1, feeType: 1 }, { unique: true });
+feeStructureSchema.index({ schoolId: 1, class: 1, session: 1, feeType: 1 }, { unique: true });
+feeStructureSchema.plugin(tenantPlugin);
 
 module.exports = mongoose.model('FeeStructure', feeStructureSchema);

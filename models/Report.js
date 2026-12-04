@@ -1,9 +1,10 @@
 const mongoose = require("mongoose");
+const tenantPlugin = require('./tenantPlugin');
 const { CATEGORIES, STATUSES } = require("../utils/reportConstants");
 
 const reportSchema = new mongoose.Schema(
   {
-    reportId: { type: String, required: true, unique: true, index: true },
+    reportId: { type: String, required: true, index: true },
     seq: { type: Number, required: true, index: true },
     name: { type: String, required: true, trim: true, maxlength: 120 },
     category: { type: String, required: true, enum: CATEGORIES },
@@ -21,5 +22,7 @@ const reportSchema = new mongoose.Schema(
   
 );
 
+reportSchema.index({ schoolId: 1, reportId: 1 }, { unique: true });
+reportSchema.plugin(tenantPlugin);
 
 module.exports = mongoose.models.Report || mongoose.model("Report", reportSchema);

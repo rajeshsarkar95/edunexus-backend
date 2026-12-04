@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const feeSchema = new mongoose.Schema({
   student:{type:mongoose.Schema.Types.ObjectId,ref:'Student',required:true},
@@ -42,6 +43,7 @@ feeSchema.virtual('balanceDue').get(function (){
   return (this.totalAmount - this.discountAmount + this.fineAmount) - this.paidAmount;
 });
 feeSchema.set('toJSON', {virtuals:true});
-feeSchema.index({student:1,session: 1,feeType:1});
+feeSchema.index({schoolId:1,student:1,session: 1,feeType:1});
+feeSchema.plugin(tenantPlugin);
 
 module.exports = mongoose.model('Fee',feeSchema);

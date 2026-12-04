@@ -1,4 +1,5 @@
 const { Schema, models, model } = require("mongoose");
+const tenantPlugin = require('./tenantPlugin');
 const { ACTIVITY_TYPES } = require("../utils/reportConstants");
 
 const activitySchema = new Schema(
@@ -11,4 +12,5 @@ const activitySchema = new Schema(
   { versionKey: false }
 );
 
+activitySchema.plugin(tenantPlugin);
 module.exports = models.ReportActivity || model("ReportActivity", activitySchema);

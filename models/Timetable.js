@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const periodSchema = new mongoose.Schema({
   periodNumber: { type: Number, required: true},
@@ -23,6 +24,7 @@ const timetableSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
-timetableSchema.index({ class: 1, session: 1 }, { unique: true });
+timetableSchema.index({ schoolId: 1, class: 1, session: 1 }, { unique: true });
+timetableSchema.plugin(tenantPlugin);
 
-module.exports = mongoose.model('Timetable', timetableSchema);
+module.exports = mongoose.models.Timetable || mongoose.model('Timetable', timetableSchema);

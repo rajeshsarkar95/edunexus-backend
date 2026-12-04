@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const classSchema = new mongoose.Schema({
   name:     {type:String,required:true,trim:true},
@@ -11,7 +12,7 @@ const classSchema = new mongoose.Schema({
   isActive: { type: Boolean, default:true},
 },{timestamps:true});
 
-classSchema.index({ name: 1,section:1,session:1},{unique:true});
+classSchema.index({ schoolId:1,name:1,section:1,session:1},{unique:true});
 classSchema.virtual('fullName').get(function(){
   return `${this.name}-${this.section}`;
 });
@@ -19,4 +20,5 @@ classSchema.virtual('studentCount',{
   ref: 'Student', localField: '_id', foreignField: 'class', count: true,
 });
 classSchema.set('toJSON', {virtuals:true});
-module.exports = mongoose.model('Class', classSchema);
+classSchema.plugin(tenantPlugin);
+module.exports = mongoose.models.Class || mongoose.model('Class', classSchema);

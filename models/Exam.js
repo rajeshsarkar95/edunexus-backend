@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const examSchema = new mongoose.Schema({
   name:{type:String,required:true,trim:true},
@@ -9,4 +10,6 @@ const examSchema = new mongoose.Schema({
   status:{type:String,enum:['upcoming','ongoing','completed','cancelled'],default:'upcoming'}
 },{timestamps:true});
 
-module.exports = mongoose.model('Exam',examSchema);
+examSchema.plugin(tenantPlugin);
+
+module.exports = mongoose.models.Exam || mongoose.model('Exam',examSchema);

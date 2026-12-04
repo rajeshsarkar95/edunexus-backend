@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const stopSchema = new mongoose.Schema({
   name:{type:String,required:true},
@@ -9,7 +10,7 @@ const stopSchema = new mongoose.Schema({
 
 const transportSchema = new mongoose.Schema({
   routeName:{type:String,required:true,trim:true},
-  routeNumber:{type: String,unique:true,sparse:true},
+  routeNumber:{type: String,sparse:true},
   busNumber:{type:String,required:true,uppercase:true},
   busCapacity:{type:Number,default:40},
   driver:{
@@ -31,4 +32,7 @@ const transportSchema = new mongoose.Schema({
   },
 }, { timestamps:true});
 
-module.exports = mongoose.model('Transport', transportSchema);
+transportSchema.index({ schoolId: 1, routeNumber: 1 }, { unique: true, partialFilterExpression: { routeNumber: { $exists: true } } });
+transportSchema.plugin(tenantPlugin);
+
+module.exports = mongoose.models.Transport || mongoose.model('Transport', transportSchema);

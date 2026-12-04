@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const studentRecordSchema = new mongoose.Schema({
   student: {
@@ -35,6 +36,7 @@ const studentRecordSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
-studentRecordSchema.index({ student: 1, type: 1, date: -1 });
+studentRecordSchema.index({ schoolId: 1, student: 1, type: 1, date: -1 });
+studentRecordSchema.plugin(tenantPlugin);
 
-module.exports = mongoose.model('StudentRecord', studentRecordSchema);
+module.exports = mongoose.models.StudentRecord || mongoose.model('StudentRecord', studentRecordSchema);

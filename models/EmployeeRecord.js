@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const employeeRecordSchema = new mongoose.Schema({
   employeeType: { type: String, enum: ['teacher', 'staff'], required: true },
@@ -29,16 +30,17 @@ const employeeRecordSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 employeeRecordSchema.index(
-  { employeeType: 1, employeeId: 1, recordType: 1, date: 1 },
+  { schoolId: 1, employeeType: 1, employeeId: 1, recordType: 1, date: 1 },
   { unique: true, partialFilterExpression: { recordType: 'attendance' } },
 );
 employeeRecordSchema.index(
-  { employeeType: 1, employeeId: 1, recordType: 1 },
+  { schoolId: 1, employeeType: 1, employeeId: 1, recordType: 1 },
   { unique: true, partialFilterExpression: { recordType: 'salary' } },
 );
 employeeRecordSchema.index(
-  { employeeType: 1, employeeId: 1, recordType: 1, month: 1 },
+  { schoolId: 1, employeeType: 1, employeeId: 1, recordType: 1, month: 1 },
   { unique: true, partialFilterExpression: { recordType: 'payroll' } },
 );
+employeeRecordSchema.plugin(tenantPlugin);
 
-module.exports = mongoose.model('EmployeeRecord', employeeRecordSchema);
+module.exports = mongoose.models.EmployeeRecord || mongoose.model('EmployeeRecord', employeeRecordSchema);

@@ -56,7 +56,7 @@ async function getReport(req, res) {
 
 async function createReport(req, res) {
   const counter = await ReportCounter.findOneAndUpdate(
-    { _id: "report" },
+    { _id: `report-${req.schoolId}` },
     { $inc: { seq: 1 } },
     { upsert: true, returnDocument: "after", new: true }
   );

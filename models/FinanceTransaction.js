@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const financeTransactionSchema = new mongoose.Schema({
   type: { type: String, enum: ['income', 'expense'], required: true },
@@ -12,6 +13,7 @@ const financeTransactionSchema = new mongoose.Schema({
   recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
-financeTransactionSchema.index({ type: 1, date: -1 });
+financeTransactionSchema.index({ schoolId: 1, type: 1, date: -1 });
+financeTransactionSchema.plugin(tenantPlugin);
 
 module.exports = mongoose.model('FinanceTransaction', financeTransactionSchema);

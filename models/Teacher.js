@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const teacherSchema = new mongoose.Schema(
   {
@@ -40,7 +41,6 @@ const teacherSchema = new mongoose.Schema(
     aadharNumber: {
       type: String,
       required: true,
-      unique: true,
       match: [/^\d{12}$/, 'Aadhar number must be 12 digits'],
     },
     phone: {
@@ -66,7 +66,6 @@ const teacherSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Invalid email'],
@@ -91,4 +90,8 @@ const teacherSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model('Teacher', teacherSchema);
+teacherSchema.index({ schoolId: 1, aadharNumber: 1 }, { unique: true });
+teacherSchema.index({ schoolId: 1, email: 1 }, { unique: true });
+teacherSchema.plugin(tenantPlugin);
+
+module.exports = mongoose.models.Teacher || mongoose.model('Teacher', teacherSchema);

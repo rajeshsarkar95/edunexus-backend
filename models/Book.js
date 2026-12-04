@@ -1,9 +1,10 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const bookSchema = new mongoose.Schema({
   title:{type:String,required:true,trim:true},
   author:{type:String,required:true,trim:true},
-  isbn:{type:String,unique:true,sparse:true,trim:true},
+  isbn:{type:String,sparse:true,trim:true},
   publisher:{type:String},
   publishYear:{type:Number},
   edition:{type:String},
@@ -43,6 +44,8 @@ bookSchema.index({
   author: 'text',
   isbn: 'text'
 });
+bookSchema.index({ schoolId: 1, isbn: 1 }, { unique: true, partialFilterExpression: { isbn: { $exists: true } } });
+bookSchema.plugin(tenantPlugin);
 
 module.exports =
   mongoose.models.Book ||

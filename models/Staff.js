@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const staffSchema = new mongoose.Schema({
-  employeeNumber: { type: String, trim: true, uppercase: true, unique: true, sparse: true },
+  employeeNumber: { type: String, trim: true, uppercase: true, sparse: true },
   name: { type: String, required: true, trim: true },
   role: { type: String, required: true, trim: true },
   department: { type: String, trim: true },
@@ -11,6 +12,8 @@ const staffSchema = new mongoose.Schema({
   status: { type: String, enum: ['active', 'inactive', 'on leave'], default: 'active' },
 }, { timestamps: true });
 
-staffSchema.index({ name: 1, department: 1 });
+staffSchema.index({ schoolId: 1, employeeNumber: 1 }, { unique: true, partialFilterExpression: { employeeNumber: { $exists: true } } });
+staffSchema.index({ schoolId: 1, name: 1, department: 1 });
+staffSchema.plugin(tenantPlugin);
 
-module.exports = mongoose.model('Staff', staffSchema);
+module.exports = mongoose.models.Staff || mongoose.model('Staff', staffSchema);

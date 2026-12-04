@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 // One document = one class's attendance for one date
 const attendanceSchema = new mongoose.Schema({
@@ -31,7 +32,8 @@ const attendanceSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // ── Ensure one attendance record per class per date ────────
-attendanceSchema.index({ class: 1, date: 1 }, { unique: true });
+attendanceSchema.index({ schoolId: 1, class: 1, date: 1 }, { unique: true });
+attendanceSchema.plugin(tenantPlugin);
 
 // ── Statics ───────────────────────────────────────────────
 

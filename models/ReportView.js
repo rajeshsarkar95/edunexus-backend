@@ -1,4 +1,5 @@
 const { Schema, models, model } = require("mongoose");
+const tenantPlugin = require('./tenantPlugin');
 
 const viewSchema = new Schema(
   {
@@ -9,5 +10,6 @@ const viewSchema = new Schema(
   { versionKey:false}
 );
 
-viewSchema.index({ userKey: 1, reportId: 1 }, { unique: true });
+viewSchema.index({ schoolId: 1, userKey: 1, reportId: 1 }, { unique: true });
+viewSchema.plugin(tenantPlugin);
 module.exports = models.ReportView || model("ReportView", viewSchema);

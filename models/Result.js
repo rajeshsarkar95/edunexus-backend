@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const tenantPlugin = require('./tenantPlugin');
 
 const resultSchema = new mongoose.Schema({
   student: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
@@ -32,7 +33,7 @@ const resultSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // ── Unique: one result per student per exam ────────────────
-resultSchema.index({ student: 1, exam: 1 }, { unique: true });
+resultSchema.index({ schoolId: 1, student: 1, exam: 1 }, { unique: true });
 
 // ── Auto-calculate grade & percentage before save ──────────
 resultSchema.pre('save', function (next) {
@@ -52,4 +53,6 @@ resultSchema.pre('save', function (next) {
   next();
 });
 
-module.exports = mongoose.model('Result', resultSchema);
+resultSchema.plugin(tenantPlugin);
+
+module.exports = mongoose.models.Result || mongoose.model('Result', resultSchema);
