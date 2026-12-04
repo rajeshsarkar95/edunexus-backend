@@ -2,8 +2,8 @@ const express = require('express');
 const router  = express.Router();
 
 const {register,login,superAdminLogin,getMe,changePassword,getAllUsers,toggleUserStatus} = require('../controllers/authController');
-const {protect,authorize} = require('../middleware/auth');
 
+const {protect,authorize} = require('../middleware/auth');
 router.post('/register',protect,authorize('admin'),register);
 router.post('/login',login);
 router.post('/super-admin/login',superAdminLogin);

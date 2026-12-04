@@ -2,14 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const tenantUploadGuard = require('../middleware/tenantUploadGuard');
 
-test('blocks public uploads when tenant enforcement is enabled', () => {
+test('blocks public uploads when tenant enforcement is enabled', ()=>{
   const previous = process.env.TENANCY_ENFORCEMENT_ENABLED;
   process.env.TENANCY_ENFORCEMENT_ENABLED = 'true';
   let statusCode;
   let body;
   try {
-    tenantUploadGuard({}, {
-      status(code) {
+    tenantUploadGuard({},{
+      status(code){
         statusCode = code;
         return this;
       },
