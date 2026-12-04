@@ -181,6 +181,19 @@ Tenant enforcement remains disabled until backfill and isolation verification ar
 | GET | `/api/v1/dashboard/stats` | Summary stats |
 | GET | `/api/v1/dashboard/recent-activity` | Recent activity |
 
+### Schools
+School profile/settings routes are tenant-scoped. School directory CRUD routes require the `super_admin` role; deletion safely archives only schools without linked records.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/school/schools` | List schools |
+| POST | `/api/v1/school/schools` | Create a school and its administrator |
+| GET | `/api/v1/school/schools/:id` | Get a school |
+| PUT | `/api/v1/school/schools/:id` | Update a school |
+| DELETE | `/api/v1/school/schools/:id` | Archive an empty school |
+| GET | `/api/v1/school/profile` | Get the current school's profile |
+| PUT | `/api/v1/school/profile` | Update the current school's profile |
+
 ### Students
 | Method | Endpoint | Description |
 |--------|----------|-------------|
