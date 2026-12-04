@@ -55,6 +55,7 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:3001',
   'https://edu-manage-eta.vercel.app',
+  'https://edunexus-frontend-pi.vercel.app',
 ];
 
 app.use(
