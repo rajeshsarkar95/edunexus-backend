@@ -4,21 +4,21 @@ const mongoose = require('mongoose');
 const tenantPlugin = require('../models/tenantPlugin');
 const { runWithTenantContext } = require('../utils/tenantContext');
 
-const schema = new mongoose.Schema({ label: String });
+const schema = new mongoose.Schema({label:String});
 schema.plugin(tenantPlugin);
-const TenantProbe = mongoose.models.TenantIsolationProbe
-  || mongoose.model('TenantIsolationProbe', schema);
 
-function runPreHook(operation, target, context) {
-  return runWithTenantContext(context, () => new Promise((resolve, reject) => {
-    schema.s.hooks.execPre(operation, target, [target], (error) => {
+const TenantProbe = mongoose.models.TenantIsolationProbe
+  || mongoose.model('TenantIsolationProbe',schema);
+function runPreHook(operation,target,context) {
+  return runWithTenantContext(context, () => new Promise((resolve,reject)=>{
+    schema.s.hooks.execPre(operation,target,[target],(error)=>{
       if (error) reject(error);
       else resolve();
     });
   }));
 }
 
-async function withEnforcement(callback) {
+async function withEnforcement(callback){
   const previous = process.env.TENANCY_ENFORCEMENT_ENABLED;
   process.env.TENANCY_ENFORCEMENT_ENABLED = 'true';
   try {
@@ -30,7 +30,7 @@ async function withEnforcement(callback) {
 }
 
 test('scopes tenant queries to the authenticated school', async () => {
-  await withEnforcement(async () => {
+  await withEnforcement(async ()=>{
     const schoolId = new mongoose.Types.ObjectId();
     const query = TenantProbe.find({ label: 'record' });
     await runPreHook('find', query, { role: 'tenant', schoolId: String(schoolId) });
@@ -41,7 +41,7 @@ test('scopes tenant queries to the authenticated school', async () => {
 });
 
 test('does not allow tenant updates to reassign school ownership', async () => {
-  await withEnforcement(async () => {
+  await withEnforcement(async () =>{
     const schoolId = new mongoose.Types.ObjectId();
     const query = TenantProbe.updateOne(
       { label: 'record' },
@@ -51,18 +51,17 @@ test('does not allow tenant updates to reassign school ownership', async () => {
     assert.equal(query.getQuery().$and[1].schoolId.toString(), schoolId.toString());
     assert.equal(Object.hasOwn(query.getUpdate().$set, 'schoolId'), false);
   });
-});
 
-test('scopes tenant aggregation pipelines before grouping', async () => {
-  await withEnforcement(async () => {
+});test('scopes tenant aggregation pipelines before grouping', async () => {
+  await withEnforcement(async ()=>{
     const schoolId = new mongoose.Types.ObjectId();
     const aggregate = TenantProbe.aggregate([{ $group: { _id: '$label' } }]);
     await runPreHook('aggregate', aggregate, { role: 'tenant', schoolId: String(schoolId) });
-    assert.equal(aggregate.pipeline()[0].$match.schoolId.toString(), schoolId.toString());
+    assert.equal(aggregate.pipeline()[0].$match.schoolId.toString(),schoolId.toString());
   });
 });
 
-test('requires tenant context for school data queries', async () => {
+test('requires tenant context for school data queries', async ()=>{
   await withEnforcement(async () => {
     await assert.rejects(
       runPreHook('find', TenantProbe.find({}), undefined),
@@ -72,7 +71,7 @@ test('requires tenant context for school data queries', async () => {
 });
 
 test('allows an explicit Super Admin tenant bypass', async () => {
-  await withEnforcement(async () => {
+  await withEnforcement(async () =>{
     const query = TenantProbe.find({ label: 'global' });
     await runPreHook('find', query, { role: 'super_admin', bypassTenant: true });
     assert.deepEqual(query.getQuery(), { label: 'global' });
